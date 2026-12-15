@@ -3,6 +3,7 @@ export type Profile = {
   full_name: string;
   phone: string;
   instagram_handle: string | null;
+  age: number | null;
   is_approved: boolean;
   is_admin: boolean;
   created_at: string;
