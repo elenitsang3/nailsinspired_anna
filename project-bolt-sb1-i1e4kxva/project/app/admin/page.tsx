@@ -168,7 +168,11 @@ export default function AdminPage() {
                     <CardContent className="p-4 flex items-center justify-between gap-4 flex-wrap">
                       <div>
                         <p className="font-medium text-stone-800">{p.full_name}</p>
-                        <p className="text-xs text-stone-500 mt-1">{p.phone}{p.instagram_handle ? ` · @${p.instagram_handle}` : ''}</p>
+                       <p className="text-xs text-stone-500 mt-1">
+  {p.phone}
+  {p.instagram_handle ? ` · @${p.instagram_handle}` : ''}
+  {p.age ? ` · Age ${p.age}` : ''}
+</p>
                         <p className="text-xs text-stone-400 mt-0.5">Requested {fmt(p.created_at)}</p>
                       </div>
                       <div className="flex gap-2">
