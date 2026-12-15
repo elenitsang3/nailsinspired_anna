@@ -3,6 +3,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import FullCalendar from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
@@ -13,7 +16,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { SERVICE_TIERS, type Profile, type AvailableSlot, type Booking } from '@/lib/types';
-import { Check, Trash2, Plus, Loader2, ShieldCheck, Users, Clock, CalendarDays, ImageIcon, ExternalLink } from 'lucide-react';
+import { Check, Trash2, Plus, Loader2, ShieldCheck, Users, Clock, CalendarDays, ImageIcon, ExternalLink, List, X } from 'lucide-react';
 
 function fmt(s: string) {
   return new Date(s).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -33,6 +36,24 @@ export default function AdminPage() {
   const [newEnd, setNewEnd] = useState('');
   const [slotMsg, setSlotMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+    const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
+  const [selectedBooking, setSelectedBooking] = useState<(Booking & { profile?: Profile; slot?: AvailableSlot }) | null>(null);
+
+  const calendarEvents = bookings
+    .filter((b) => b.slot?.slot_start && b.slot?.slot_end)
+    .map((b) => {
+      const tierInfo = SERVICE_TIERS.find((t) => t.id === b.tier);
+      return {
+        id: b.id,
+        title: `${b.profile?.full_name ?? 'Client'} (${tierInfo?.name ?? b.tier})`,
+        start: b.slot!.slot_start,
+        end: b.slot!.slot_end,
+        backgroundColor: '#1c1917',
+        borderColor: '#1c1917',
+        extendedProps: { booking: b },
+      };
+    });
+
 
   const loadAll = useCallback(async () => {
     const [pendRes, slotsRes, bookingsRes] = await Promise.all([
@@ -209,11 +230,99 @@ export default function AdminPage() {
             )}
           </TabsContent>
 
-          {/* Bookings */}
+             {/* Bookings */}
           <TabsContent value="bookings">
-            <h2 className="font-display text-xl mb-4">All Bookings</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-xl">All Bookings</h2>
+              <div className="inline-flex rounded-full bg-stone-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('calendar')}
+                  className={`px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 ${viewMode === 'calendar' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'}`}
+                >
+                  <CalendarDays className="w-3.5 h-3.5" /> Calendar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  className={`px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 ${viewMode === 'list' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500'}`}
+                >
+                  <List className="w-3.5 h-3.5" /> List
+                </button>
+              </div>
+            </div>
+
             {bookings.length === 0 ? (
               <Card className="rounded-2xl border-dashed"><CardContent className="p-10 text-center text-sm text-stone-500">No bookings yet.</CardContent></Card>
+            ) : viewMode === 'calendar' ? (
+              <div className="space-y-4">
+                <Card className="rounded-2xl border-border/70">
+                  <CardContent className="p-4">
+                    <FullCalendar
+                      plugins={[dayGridPlugin, timeGridPlugin]}
+                      initialView="timeGridWeek"
+                      headerToolbar={{
+                        left: 'prev,next today',
+                        center: 'title',
+                        right: 'dayGridMonth,timeGridWeek,timeGridDay',
+                      }}
+                      events={calendarEvents}
+                      slotMinTime="08:00:00"
+                      slotMaxTime="22:00:00"
+                      allDaySlot={false}
+                      height="auto"
+                      eventClick={(info) => {
+                        setSelectedBooking(info.event.extendedProps.booking);
+                      }}
+                    />
+                  </CardContent>
+                </Card>
+
+                {selectedBooking && (() => {
+                  const tierInfo = SERVICE_TIERS.find((t) => t.id === selectedBooking.tier);
+                  return (
+                    <Card className="rounded-2xl border-stone-300 bg-stone-50/70">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-4 flex-wrap">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium text-stone-800">{selectedBooking.profile?.full_name ?? 'Client'}</p>
+                              <span className="text-xs px-2 py-0.5 rounded-full bg-white border text-stone-600">{tierInfo?.name ?? selectedBooking.tier}</span>
+                            </div>
+                            <p className="text-xs text-stone-500">📞 {selectedBooking.profile?.phone ?? '—'}</p>
+                            <p className="text-xs text-stone-500">🕒 {selectedBooking.slot ? fmt(selectedBooking.slot.slot_start) : 'TBD'}</p>
+                            {selectedBooking.design_notes && <p className="text-xs text-stone-600 mt-2 max-w-md italic">&ldquo;{selectedBooking.design_notes}&rdquo;</p>}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {selectedBooking.reference_photo_path ? (
+                              <Button size="sm" variant="outline" className="rounded-full bg-white" onClick={() => getPhotoUrl(selectedBooking.reference_photo_path!)}>
+                                <ImageIcon className="w-4 h-4 mr-1" /> View Photo <ExternalLink className="w-3 h-3 ml-1" />
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-stone-400">No photo</span>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="rounded-full border-destructive/40 text-destructive hover:bg-destructive/5 bg-white"
+                              onClick={() => {
+                                cancelBooking(selectedBooking.id);
+                                setSelectedBooking(null);
+                              }}
+                              disabled={busy}
+                            >
+                              Cancel
+                            </Button>
+                            <Button size="sm" variant="ghost" className="rounded-full px-2" onClick={() => setSelectedBooking(null)}>
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })()}
+              </div>
             ) : (
               <div className="space-y-3">
                 {bookings.map((b) => {
@@ -240,8 +349,8 @@ export default function AdminPage() {
                               <span className="text-xs text-stone-400">No photo</span>
                             )}
                             <Button size="sm" variant="outline" className="rounded-full border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => cancelBooking(b.id)} disabled={busy}>
-  Cancel
-</Button>
+                              Cancel
+                            </Button>
                           </div>
                         </div>
                       </CardContent>
