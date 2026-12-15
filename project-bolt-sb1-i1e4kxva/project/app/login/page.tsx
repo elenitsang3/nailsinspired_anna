@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [instagram, setInstagram] = useState('');
+  const [age, setAge] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [consent, setConsent] = useState(false);
@@ -41,10 +42,10 @@ export default function LoginPage() {
       setError('Please accept the Privacy Policy to request access.');
       return;
     }
-    if (mode === 'signup' && (!fullName || !phone)) {
-      setError('Full name and phone number are required.');
-      return;
-    }
+   if (mode === 'signup' && (!fullName || !phone || !age)) {
+  setError('Full name, phone number, and age are required.');
+  return;
+}
 
     setSubmitting(true);
     try {
@@ -64,6 +65,7 @@ export default function LoginPage() {
             full_name: fullName,
             phone,
             instagram_handle: instagram || null,
+            age: age ? Number(age) : null,
           });
           if (profileError) {
             if (!profileError.message.includes('duplicate')) throw profileError;
@@ -164,6 +166,20 @@ export default function LoginPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="instagram">Instagram Handle</Label>
                   <Input id="instagram" value={instagram} onChange={(e) => setInstagram(e.target.value.replace(/^@/, ''))} className="rounded-lg" placeholder="janedoe" />
+                </div>
+                 <div className="space-y-1.5">
+                  <Label htmlFor="age">Age</Label>
+                  <Input
+                    id="age"
+                    type="number"
+                    min="12"
+                    max="100"
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                    required
+                    className="rounded-lg"
+                    placeholder="24"
+                  />
                 </div>
               </>
             )}
