@@ -293,7 +293,10 @@ export default function AdminPage() {
                               <p className="font-medium text-stone-800">{selectedBooking.profile?.full_name ?? 'Client'}</p>
                               <span className="text-xs px-2 py-0.5 rounded-full bg-white border text-stone-600">{tierInfo?.name ?? selectedBooking.tier}</span>
                             </div>
-                            <p className="text-xs text-stone-500">📞 {selectedBooking.profile?.phone ?? '—'}</p>
+                            <p className="text-xs text-stone-500">
+  📞 {selectedBooking.profile?.phone ?? '—'}
+  {selectedBooking.profile?.age ? ` · Age ${selectedBooking.profile.age}` : ''}
+</p>
                             <p className="text-xs text-stone-500">🕒 {selectedBooking.slot ? fmt(selectedBooking.slot.slot_start) : 'TBD'}</p>
                             {selectedBooking.design_notes && <p className="text-xs text-stone-600 mt-2 max-w-md italic">&ldquo;{selectedBooking.design_notes}&rdquo;</p>}
                           </div>
