@@ -250,6 +250,11 @@ export default function BookPage() {
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                   </label>
                 </div>
+                
+                <div className="rounded-xl bg-stone-50 border border-border/70 px-4 py-3 text-xs text-stone-600 space-y-1.5">
+                  <p><strong className="text-stone-800">Payment:</strong> Cash, Revolut, or ContactPay (Eurobank) at the studio.</p>
+                  <p><strong className="text-stone-800">Cancellation &amp; Late Policy:</strong> Free cancellation up to 24 hours before your appointment. Please arrive on time — arriving 15+ minutes late may require simplifying your design.</p>
+                </div>
 
                 {error && <p className="text-sm text-destructive bg-destructive/5 border border-destructive/20 rounded-lg px-3 py-2">{error}</p>}
 
