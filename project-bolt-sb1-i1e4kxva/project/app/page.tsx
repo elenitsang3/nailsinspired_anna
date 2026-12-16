@@ -3,21 +3,28 @@ import { SiteFooter } from '@/components/site-footer';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { SERVICE_TIERS } from '@/lib/types';
-import { Clock, ArrowRight, Sparkles, Gem, Heart } from 'lucide-react';
+import { Clock, ArrowRight, Sparkles, Gem, Heart, Crown } from 'lucide-react';
 
 const GALLERY = [
-  { cls: 'nail-gradient-rose', label: 'Petal Whisper', tier: 'Tier 2' },
-  { cls: 'nail-gradient-noir', label: 'Noir Lacquer', tier: 'Tier 1' },
-  { cls: 'nail-gradient-gold', label: 'Gilded Leaf', tier: 'Tier 3' },
-  { cls: 'nail-gradient-mauve', label: 'Mauve Reverie', tier: 'Tier 2' },
-  { cls: 'nail-gradient-nude', label: 'Nude Minimal', tier: 'Tier 1' },
-  { cls: 'nail-gradient-bordeaux', label: 'Bordeaux Velvet', tier: 'Tier 3' },
-  { cls: 'nail-gradient-pearl', label: 'Pearl Drop', tier: 'Tier 2' },
-  { cls: 'nail-gradient-sage', label: 'Sage Botanica', tier: 'Tier 2' },
-  { cls: 'nail-gradient-ember', label: 'Ember Glaze', tier: 'Tier 3' },
-  { cls: 'nail-gradient-blush', label: 'Blush Romance', tier: 'Tier 1' },
-  { cls: 'nail-gradient-rose', label: 'Rosé Chrome', tier: 'Tier 2' },
-  { cls: 'nail-gradient-gold', label: 'Honey 3D Charm', tier: 'Tier 3' },
+  { cls: 'nail-gradient-rose', label: 'Petal Whisper', tier: 'Hard Gel Overlay' },
+  { cls: 'nail-gradient-noir', label: 'Noir Lacquer', tier: 'Soft Gel' },
+  { cls: 'nail-gradient-gold', label: 'Gilded Leaf', tier: 'Nail Tips' },
+  { cls: 'nail-gradient-mauve', label: 'Mauve Reverie', tier: 'Infill' },
+  { cls: 'nail-gradient-nude', label: 'Nude Minimal', tier: 'Soft Gel' },
+  { cls: 'nail-gradient-bordeaux', label: 'Bordeaux Velvet', tier: 'Nail Tips' },
+  { cls: 'nail-gradient-pearl', label: 'Pearl Drop', tier: 'Hard Gel Overlay' },
+  { cls: 'nail-gradient-sage', label: 'Sage Botanica', tier: 'Infill' },
+  { cls: 'nail-gradient-ember', label: 'Ember Glaze', tier: 'Nail Tips' },
+  { cls: 'nail-gradient-blush', label: 'Blush Romance', tier: 'Soft Gel' },
+  { cls: 'nail-gradient-rose', label: 'Rosé Chrome', tier: 'Hard Gel Overlay' },
+  { cls: 'nail-gradient-gold', label: 'Honey 3D Charm', tier: 'Nail Tips' },
+];
+
+const TIER_ICONS = [
+  { icon: Gem, color: '#c9a98c' },
+  { icon: Sparkles, color: '#d98ba3' },
+  { icon: Heart, color: '#a85c70' },
+  { icon: Crown, color: '#8a3a4a' },
 ];
 
 export default function LandingPage() {
@@ -73,7 +80,6 @@ export default function LandingPage() {
                   <p className="text-white text-sm font-medium drop-shadow">{item.label}</p>
                   <p className="text-white/80 text-xs">{item.tier}</p>
                 </div>
-                {/* glossy nail sheen */}
                 <div className="absolute top-0 left-0 right-0 h-1/3 bg-white/20 blur-md opacity-60" />
               </div>
             ))}
@@ -83,30 +89,36 @@ export default function LandingPage() {
         {/* Service Tiers */}
         <section id="tiers" className="max-w-6xl mx-auto px-5 py-16">
           <div className="text-center mb-12">
-            <h2 className="font-display text-3xl md:text-4xl">Service Tiers</h2>
-            <p className="text-stone-500 mt-2">Transparent pricing and timing. Pick the level of detail that fits.</p>
+            <h2 className="font-display text-3xl md:text-4xl">Services &amp; Pricing</h2>
+            <p className="text-stone-500 mt-2">Transparent pricing and timing. Pick the service that fits.</p>
           </div>
-          <div className="grid gap-6 md:grid-cols-3">
-            {SERVICE_TIERS.map((tier, i) => (
-              <div
-                key={tier.id}
-                className="relative rounded-3xl bg-white border border-border/70 p-7 flex flex-col hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-                style={{ animationDelay: `${i * 80}ms` }}
-              >
-                <div className="flex items-center justify-between mb-5">
-                  <span className="w-10 h-10 rounded-full grid place-items-center text-white"
-                    style={{ background: i === 0 ? '#c9a98c' : i === 1 ? '#d98ba3' : '#8a3a4a' }}>
-                    {i === 0 ? <Gem className="w-5 h-5" /> : i === 1 ? <Sparkles className="w-5 h-5" /> : <Heart className="w-5 h-5" />}
-                  </span>
-                  <span className="text-2xl font-display">{tier.price}</span>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {SERVICE_TIERS.map((tier, i) => {
+              const IconComponent = TIER_ICONS[i]?.icon ?? Gem;
+              const bg = TIER_ICONS[i]?.color ?? '#c9a98c';
+              return (
+                <div
+                  key={tier.id}
+                  className="relative rounded-3xl bg-white border border-border/70 p-7 flex flex-col hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+                  style={{ animationDelay: `${i * 80}ms` }}
+                >
+                  <div className="flex items-center justify-between mb-5">
+                    <span
+                      className="w-10 h-10 rounded-full grid place-items-center text-white"
+                      style={{ background: bg }}
+                    >
+                      <IconComponent className="w-5 h-5" />
+                    </span>
+                    <span className="text-2xl font-display">{tier.price}</span>
+                  </div>
+                  <h3 className="font-display text-xl mb-1">{tier.name}</h3>
+                  <p className="text-sm text-stone-500 leading-relaxed flex-1">{tier.description}</p>
+                  <div className="mt-5 pt-5 border-t border-border/60 flex items-center gap-2 text-sm text-stone-600">
+                    <Clock className="w-4 h-4 text-accent" /> {tier.duration}
+                  </div>
                 </div>
-                <h3 className="font-display text-xl mb-1">{tier.name}</h3>
-                <p className="text-sm text-stone-500 leading-relaxed flex-1">{tier.description}</p>
-                <div className="mt-5 pt-5 border-t border-border/60 flex items-center gap-2 text-sm text-stone-600">
-                  <Clock className="w-4 h-4 text-accent" /> {tier.duration}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
