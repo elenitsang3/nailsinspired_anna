@@ -28,7 +28,7 @@ export function SiteFooter() {
           <h4 className="text-xs uppercase tracking-widest text-stone-400 mb-1">Legal</h4>
           <Link href="/privacy" className="text-sm text-stone-600 hover:text-primary">Privacy Policy</Link>
           <div className="flex gap-4 mt-3">
-            <a href="#" className="text-stone-400 hover:text-primary transition-colors" aria-label="Instagram"><Instagram className="w-5 h-5" /></a>
+            <a href="https://www.instagram.com/nailsinspired.anna/?hl=en" className="text-stone-400 hover:text-primary transition-colors" aria-label="Instagram"><Instagram className="w-5 h-5" /></a>
             <a href="#" className="text-stone-400 hover:text-primary transition-colors" aria-label="Email"><Mail className="w-5 h-5" /></a>
           </div>
         </div>
