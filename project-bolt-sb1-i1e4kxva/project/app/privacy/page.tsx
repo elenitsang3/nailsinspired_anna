@@ -12,7 +12,7 @@ export default function PrivacyPage() {
         <div className="prose prose-stone max-w-none space-y-8 text-stone-700 leading-relaxed">
           <section>
             <h2 className="font-display text-2xl mb-3">1. Who we are</h2>
-            <p>NAILSINPIRED. ANNA (&ldquo;we&rdquo;, &ldquo;the studio&rdquo;) is a private nail art studio based in Cyprus operating by appointment only. This policy explains how we collect, use, and protect your personal data in line with the EU GDPR and Cyprus Law 125(I)/2018.</p>
+            <p>NAILSINSPIRED. ANNA (&ldquo;we&rdquo;, &ldquo;the studio&rdquo;) is a private nail art studio based in Cyprus operating by appointment only. This policy explains how we collect, use, and protect your personal data in line with the EU GDPR and Cyprus Law 125(I)/2018.</p>
           </section>
           <section>
             <h2 className="font-display text-2xl mb-3">2. Data we collect</h2>

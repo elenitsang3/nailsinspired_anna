@@ -114,7 +114,7 @@ export default function LoginPage() {
           </span>
           <h1 className="font-display text-2xl mb-3">Pending Approval</h1>
           <p className="text-stone-600 leading-relaxed">
-            Thanks, {profile.full_name.split(' ')[0]}. Your access request is under review. NAILSINPIRED. ANNA is a regulars-only studio, so each request is approved manually. We&apos;ll be in touch soon.
+            Thanks, {profile.full_name.split(' ')[0]}. Your access request is under review. NAILSINSPIRED. ANNA is a regulars-only studio, so each request is approved manually. We&apos;ll be in touch soon.
           </p>
           <Button asChild variant="outline" className="rounded-full mt-6">
             <Link href="/"><ArrowLeft className="w-4 h-4 mr-1" /> Back to home</Link>

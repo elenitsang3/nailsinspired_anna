@@ -117,7 +117,7 @@ export default function LandingPage() {
             <div className="relative max-w-xl">
               <h2 className="font-display text-3xl md:text-4xl mb-5">The Studio</h2>
               <p className="text-stone-300 leading-relaxed">
-                NAILSINPIRED. ANNA is a single-chair studio — no walk-ins, no rush. Each appointment is booked so the artist can prepare your design in advance. That is why access is approved manually: we keep a small, dedicated clientele so every set gets the time it deserves.
+                NAILSINSPIRED. ANNA is a single-chair studio — no walk-ins, no rush. Each appointment is booked so the artist can prepare your design in advance. That is why access is approved manually: we keep a small, dedicated clientele so every set gets the time it deserves.
               </p>
               <p className="text-stone-400 leading-relaxed mt-4 text-sm">
                 After you request access, your profile is reviewed. Once approved you can book any available slot, upload reference photos, and track your upcoming appointments.

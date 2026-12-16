@@ -11,7 +11,7 @@ export function SiteFooter() {
               <span className="absolute -top-2 left-0 font-display text-[2rem] leading-none">A</span>
               <span className="absolute top-0 left-3.5 font-display text-[1.85rem] leading-none">T</span>
             </span>
-            <span className="text-[0.54rem] tracking-[0.24em] font-medium">NAILSINPIRED. ANNA</span>
+            <span className="text-[0.54rem] tracking-[0.24em] font-medium">NAILSINSPIRED. ANNA</span>
           </div>
           <p className="text-sm text-stone-500 leading-relaxed max-w-xs">
             A private nail art studio. By-appointment only, for regulars who treat nails as a canvas.
@@ -34,7 +34,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-border/40 py-5 text-center text-xs text-stone-400">
-        © {new Date().getFullYear()} NAILSINPIRED. ANNA. All rights reserved.
+        © {new Date().getFullYear()} NAILSINSPIRED. ANNA. All rights reserved.
       </div>
     </footer>
   );

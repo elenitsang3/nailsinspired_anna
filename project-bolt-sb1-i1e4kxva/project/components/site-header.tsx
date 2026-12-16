@@ -21,12 +21,12 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 glass border-b border-border/60">
       <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
-        <Link href="/" aria-label="NAILSINPIRED. ANNA home" className="flex items-center gap-2 group">
+        <Link href="/" aria-label="NAILSINSPIRED. ANNA home" className="flex items-center gap-2 group">
           <span className="relative w-10 h-9 text-stone-950 group-hover:scale-105 transition-transform" aria-hidden="true">
             <span className="absolute -top-2 left-0 font-display text-[2.35rem] leading-none">A</span>
             <span className="absolute top-0 left-4 font-display text-[2.2rem] leading-none">T</span>
           </span>
-          <span className="text-[0.58rem] tracking-[0.28em] font-medium text-stone-900 whitespace-nowrap">NAILSINPIRED. ANNA</span>
+          <span className="text-[0.58rem] tracking-[0.28em] font-medium text-stone-900 whitespace-nowrap">NAILSINSPIRED. ANNA</span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-8">

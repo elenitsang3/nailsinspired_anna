@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair' });
 
 export const metadata: Metadata = {
-  title: 'NAILSINPIRED. ANNA — Nail Art Studio',
+  title: 'NAILSINSPIRED. ANNA — Nail Art Studio',
   description: 'A private nail art studio. Portfolio, service tiers, and client booking by invitation.',
 };
 
