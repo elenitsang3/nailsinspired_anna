@@ -1,22 +1,22 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { SERVICE_TIERS, type AvailableSlot, type Booking } from '@/lib/types';
+import { SERVICE_TIERS, STUDIO_SCHEDULE, type AvailableSlot, type Booking } from '@/lib/types';
+import { buildDynamicOptions, type DynamicOption } from '@/lib/booking-slots';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { Clock, Upload, CheckCircle2, CalendarDays, Loader2, ArrowLeft, ImageIcon } from 'lucide-react';
 
-function formatSlot(s: string) {
+function formatSlot(s: string | Date) {
   return new Date(s).toLocaleString(undefined, {
     weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
   });
@@ -25,9 +25,10 @@ function formatSlot(s: string) {
 export default function BookPage() {
   const router = useRouter();
   const { profile, loading } = useAuth();
-  const [slots, setSlots] = useState<AvailableSlot[]>([]);
+  const [openWindows, setOpenWindows] = useState<AvailableSlot[]>([]);
+  const [bookedSlots, setBookedSlots] = useState<AvailableSlot[]>([]);
   const [upcoming, setUpcoming] = useState<Booking[]>([]);
-  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [selectedOption, setSelectedOption] = useState<DynamicOption | null>(null);
   const [tier, setTier] = useState<string>(SERVICE_TIERS[0].id);
   const [notes, setNotes] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -36,13 +37,21 @@ export default function BookPage() {
   const [error, setError] = useState<string | null>(null);
   const [loadingData, setLoadingData] = useState(true);
 
+  const selectedService = useMemo(
+    () => SERVICE_TIERS.find((t) => t.id === tier) ?? SERVICE_TIERS[0],
+    [tier]
+  );
+
   const loadData = useCallback(async () => {
     setLoadingData(true);
-    const [slotsRes, bookingsRes] = await Promise.all([
-      supabase.from('available_slots').select('*').eq('is_booked', false).gte('slot_start', new Date().toISOString()).order('slot_start', { ascending: true }),
+    const nowIso = new Date().toISOString();
+    const [openRes, bookedRes, bookingsRes] = await Promise.all([
+      supabase.from('available_slots').select('*').eq('is_booked', false).gte('slot_end', nowIso).order('slot_start', { ascending: true }),
+      supabase.from('available_slots').select('*').eq('is_booked', true).gte('slot_end', nowIso),
       supabase.from('bookings').select('*, slot:available_slots(*)').eq('user_id', profile!.id).order('created_at', { ascending: false }),
     ]);
-    setSlots((slotsRes.data as AvailableSlot[]) || []);
+    setOpenWindows((openRes.data as AvailableSlot[]) || []);
+    setBookedSlots((bookedRes.data as AvailableSlot[]) || []);
     setUpcoming(((bookingsRes.data as Booking[]) || []).filter((b) => new Date(b.slot?.slot_start || b.created_at) >= new Date(Date.now() - 86400000)));
     setLoadingData(false);
   }, [profile]);
@@ -56,13 +65,27 @@ export default function BookPage() {
     }
   }, [profile, loading, router, loadData]);
 
+  const dynamicOptions = useMemo(
+    () => buildDynamicOptions(openWindows, bookedSlots, selectedService.durationMinutes),
+    [openWindows, bookedSlots, selectedService]
+  );
+
+  const handleTierChange = (newTier: string) => {
+    setTier(newTier);
+    setSelectedOption(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!selectedSlot) { setError('Please pick a time slot.'); return; }
+    if (!selectedOption) { setError('Please pick a time slot.'); return; }
     if (!profile) return;
     setSubmitting(true);
+
     try {
+      const targetWindow = openWindows.find((w) => w.id === selectedOption.windowId);
+      if (!targetWindow) throw new Error('That time window is no longer available.');
+
       let photoPath: string | null = null;
       if (file) {
         const ext = file.name.split('.').pop();
@@ -72,25 +95,45 @@ export default function BookPage() {
         photoPath = path;
       }
 
-      const { data: booking, error: bookErr } = await supabase.from('bookings').insert({
+      const cleanupMs = STUDIO_SCHEDULE.cleanupMinutes * 60 * 1000;
+      const winStart = new Date(targetWindow.slot_start);
+      const winEnd = new Date(targetWindow.slot_end);
+
+      const { data: newBookedSlot, error: insertBookedErr } = await supabase
+        .from('available_slots')
+        .insert({ slot_start: selectedOption.start.toISOString(), slot_end: selectedOption.end.toISOString(), is_booked: true })
+        .select()
+        .single();
+      if (insertBookedErr) throw insertBookedErr;
+
+      const { error: bookErr } = await supabase.from('bookings').insert({
         user_id: profile.id,
-        slot_id: selectedSlot,
+        slot_id: newBookedSlot.id,
         tier,
         design_notes: notes || null,
         reference_photo_path: photoPath,
-      }).select().single();
+      });
       if (bookErr) throw bookErr;
 
-      const { error: slotErr } = await supabase.from('available_slots').update({ is_booked: true }).eq('id', selectedSlot);
-      if (slotErr) throw slotErr;
+      const remainingParts: { slot_start: string; slot_end: string; is_booked: boolean }[] = [];
+      const beforeEnd = new Date(selectedOption.start.getTime() - cleanupMs);
+      if (beforeEnd.getTime() - winStart.getTime() >= 90 * 60 * 1000) {
+        remainingParts.push({ slot_start: winStart.toISOString(), slot_end: beforeEnd.toISOString(), is_booked: false });
+      }
+      const afterStart = new Date(selectedOption.end.getTime() + cleanupMs);
+      if (winEnd.getTime() - afterStart.getTime() >= 90 * 60 * 1000) {
+        remainingParts.push({ slot_start: afterStart.toISOString(), slot_end: winEnd.toISOString(), is_booked: false });
+      }
+      if (remainingParts.length > 0) {
+        await supabase.from('available_slots').insert(remainingParts);
+      }
+      await supabase.from('available_slots').delete().eq('id', targetWindow.id);
 
       setSuccess(true);
-      setSelectedSlot(null);
-      setTier(SERVICE_TIERS[0].id);
+      setSelectedOption(null);
       setNotes('');
       setFile(null);
       loadData();
-      void booking;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Booking failed. Please try again.');
     } finally {
@@ -98,23 +141,23 @@ export default function BookPage() {
     }
   };
 
-  const cancelBooking = async (id: string) => {
+  const cancelBooking = async (booking: Booking) => {
     if (!confirm('Are you sure you want to cancel this appointment?')) return;
     setError(null);
-    const { error: delErr } = await supabase.from('bookings').delete().eq('id', id);
-    if (delErr) {
-      setError(delErr.message);
-      return;
+    const { error: delErr } = await supabase.from('bookings').delete().eq('id', booking.id);
+    if (delErr) { setError(delErr.message); return; }
+    if (booking.slot_id) {
+      await supabase.from('available_slots').update({ is_booked: false }).eq('id', booking.slot_id);
     }
     setSuccess(false);
     loadData();
   };
-  
+
   if (loading) {
     return <div className="min-h-screen grid place-items-center"><Loader2 className="w-6 h-6 animate-spin text-stone-400" /></div>;
   }
 
-  return (
+    return (
     <div className="min-h-screen flex flex-col">
       <SiteHeader />
       <main className="flex-1 max-w-5xl mx-auto px-5 py-10 w-full">
@@ -136,43 +179,15 @@ export default function BookPage() {
         )}
 
         <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
-          {/* Booking form */}
           <Card className="rounded-2xl border-border/70">
             <CardHeader>
               <CardTitle className="font-display text-xl">New Booking</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Slot selection */}
                 <div>
-                  <Label className="mb-2 block">1. Choose a time slot</Label>
-                  {loadingData ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {[...Array(6)].map((_, i) => <div key={i} className="h-16 rounded-lg bg-stone-100 animate-pulse" />)}
-                    </div>
-                  ) : slots.length === 0 ? (
-                    <p className="text-sm text-stone-500 py-6 text-center rounded-xl bg-muted/50">No open slots right now. Check back soon — the studio adds availability weekly.</p>
-                  ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
-                      {slots.map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setSelectedSlot(s.id)}
-                          className={`text-left rounded-lg border px-3 py-2.5 text-sm transition-all ${selectedSlot === s.id ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:border-primary/40 bg-white'}`}
-                        >
-                          <span className="block font-medium text-stone-800">{formatSlot(s.slot_start).split(',')[0]}</span>
-                          <span className="block text-xs text-stone-500">{formatSlot(s.slot_start).split(', ').slice(1).join(', ')}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Tier selection */}
-                <div>
-                  <Label className="mb-2 block">2. Select service tier</Label>
-                  <RadioGroup value={tier} onValueChange={setTier} className="space-y-2">
+                  <Label className="mb-2 block">1. Select service</Label>
+                  <RadioGroup value={tier} onValueChange={handleTierChange} className="space-y-2">
                     {SERVICE_TIERS.map((t) => (
                       <label key={t.id} className={`flex items-start gap-3 rounded-lg border px-3 py-3 cursor-pointer transition-all ${tier === t.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}>
                         <RadioGroupItem value={t.id} className="mt-1" />
@@ -189,13 +204,38 @@ export default function BookPage() {
                   </RadioGroup>
                 </div>
 
-                {/* Notes */}
+                <div>
+                  <Label className="mb-2 block">2. Choose an available time ({selectedService.duration})</Label>
+                  {loadingData ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {[...Array(6)].map((_, i) => <div key={i} className="h-16 rounded-lg bg-stone-100 animate-pulse" />)}
+                    </div>
+                  ) : dynamicOptions.length === 0 ? (
+                    <p className="text-sm text-stone-500 py-6 text-center rounded-xl bg-muted/50">
+                      No open slots fit {selectedService.name} right now. Try another service or check back soon.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+                      {dynamicOptions.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setSelectedOption(opt)}
+                          className={`text-left rounded-lg border px-3 py-2.5 text-sm transition-all ${selectedOption?.id === opt.id ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border hover:border-primary/40 bg-white'}`}
+                        >
+                          <span className="block font-medium text-stone-800">{formatSlot(opt.start).split(',')[0]}</span>
+                          <span className="block text-xs text-stone-500">{formatSlot(opt.start).split(', ').slice(1).join(', ')}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <div>
                   <Label htmlFor="notes" className="mb-2 block">3. Design notes</Label>
                   <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="rounded-lg resize-none" placeholder="Describe colors, shapes, inspiration, anything we should prepare..." />
                 </div>
 
-                {/* Photo upload */}
                 <div>
                   <Label className="mb-2 block">4. Reference photo (optional)</Label>
                   <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/40 px-4 py-6 cursor-pointer transition-colors bg-muted/30">
@@ -213,14 +253,13 @@ export default function BookPage() {
 
                 {error && <p className="text-sm text-destructive bg-destructive/5 border border-destructive/20 rounded-lg px-3 py-2">{error}</p>}
 
-                <Button type="submit" disabled={submitting || !selectedSlot} className="w-full rounded-full bg-primary text-primary-foreground hover:bg-primary/90 py-2.5">
+                <Button type="submit" disabled={submitting || !selectedOption} className="w-full rounded-full bg-primary text-primary-foreground hover:bg-primary/90 py-2.5">
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirm Booking'}
                 </Button>
               </form>
             </CardContent>
           </Card>
 
-          {/* Upcoming appointments */}
           <div>
             <h2 className="font-display text-xl mb-4 flex items-center gap-2"><CalendarDays className="w-5 h-5 text-accent" /> Your Appointments</h2>
             {loadingData ? (
@@ -234,7 +273,7 @@ export default function BookPage() {
               </div>
             ) : (
               <div className="space-y-3">
-                               {upcoming.map((b) => {
+                {upcoming.map((b) => {
                   const tierInfo = SERVICE_TIERS.find((t) => t.id === b.tier);
                   const canCancel = b.slot ? new Date(b.slot.slot_start).getTime() - Date.now() > 24 * 60 * 60 * 1000 : false;
                   return (
@@ -255,7 +294,7 @@ export default function BookPage() {
                                 size="sm"
                                 variant="outline"
                                 className="rounded-full border-destructive/40 text-destructive hover:bg-destructive/5 h-7 text-xs px-2.5"
-                                onClick={() => cancelBooking(b.id)}
+                                onClick={() => cancelBooking(b)}
                               >
                                 Cancel
                               </Button>
