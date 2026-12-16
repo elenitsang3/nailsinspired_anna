@@ -306,23 +306,25 @@ export default function AdminPage() {
               <div className="space-y-4">
                 <Card className="rounded-2xl border-border/70">
                   <CardContent className="p-4">
-                    <FullCalendar
-                      plugins={[dayGridPlugin, timeGridPlugin]}
-                      initialView="timeGridWeek"
-                      headerToolbar={{
-                        left: 'prev,next today',
-                        center: 'title',
-                        right: 'dayGridMonth,timeGridWeek,timeGridDay',
-                      }}
-                      events={calendarEvents}
-                      slotMinTime="08:00:00"
-                      slotMaxTime="22:00:00"
-                      allDaySlot={false}
-                      height="auto"
-                      eventClick={(info) => {
-                        setSelectedBooking(info.event.extendedProps.booking);
-                      }}
-                    />
+                   <FullCalendar
+  plugins={[dayGridPlugin, timeGridPlugin]}
+  initialView="timeGridWeek"
+  firstDay={1}
+  dayHeaderFormat={{ weekday: 'short', day: '2-digit', month: '2-digit', omitCommas: true }}
+  headerToolbar={{
+    left: 'prev,next today',
+    center: 'title',
+    right: 'dayGridMonth,timeGridWeek,timeGridDay',
+  }}
+  events={calendarEvents}
+  slotMinTime="09:00:00"
+  slotMaxTime="20:00:00"
+  allDaySlot={false}
+  height="auto"
+  eventClick={(info) => {
+    setSelectedBooking(info.event.extendedProps.booking);
+  }}
+/>
                   </CardContent>
                 </Card>
 
