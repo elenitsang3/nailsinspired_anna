@@ -142,11 +142,14 @@ export default function AdminPage() {
     setBusy(false);
   };
 
-  const cancelBooking = async (id: string) => {
+  const cancelBooking = async (booking: Booking) => {
     if (!confirm('Cancel this booking and reopen the time slot?')) return;
     setBusy(true);
-    const { error } = await supabase.from('bookings').delete().eq('id', id);
+    const { error } = await supabase.from('bookings').delete().eq('id', booking.id);
     if (error) { setSlotMsg(error.message); setBusy(false); return; }
+    if (booking.slot_id) {
+      await supabase.from('available_slots').update({ is_booked: false }).eq('id', booking.slot_id);
+    }
     await loadAll();
     setBusy(false);
   };
@@ -196,10 +199,10 @@ export default function AdminPage() {
                       <div>
                         <p className="font-medium text-stone-800">{p.full_name}</p>
                        <p className="text-xs text-stone-500 mt-1">
-  {p.phone}
-  {p.instagram_handle ? ` · @${p.instagram_handle}` : ''}
-  {p.age ? ` · Age ${p.age}` : ''}
-</p>
+                         {p.phone}
+                         {p.instagram_handle ? ` · @${p.instagram_handle}` : ''}
+                         {p.age ? ` · Age ${p.age}` : ''}
+                       </p>
                         <p className="text-xs text-stone-400 mt-0.5">Requested {fmt(p.created_at)}</p>
                       </div>
                       <div className="flex gap-2">
@@ -309,25 +312,28 @@ export default function AdminPage() {
               <div className="space-y-4">
                 <Card className="rounded-2xl border-border/70">
                   <CardContent className="p-4">
-                   <FullCalendar
-  plugins={[dayGridPlugin, timeGridPlugin]}
-  initialView="timeGridWeek"
-  firstDay={1}
-  dayHeaderFormat={{ weekday: 'short', day: '2-digit', month: '2-digit', omitCommas: true }}
-  headerToolbar={{
-    left: 'prev,next today',
-    center: 'title',
-    right: 'dayGridMonth,timeGridWeek,timeGridDay',
-  }}
-  events={calendarEvents}
-  slotMinTime="09:00:00"
-  slotMaxTime="20:00:00"
-  allDaySlot={false}
-  height="auto"
-  eventClick={(info) => {
-    setSelectedBooking(info.event.extendedProps.booking);
-  }}
-/>
+                    <FullCalendar
+                      plugins={[dayGridPlugin, timeGridPlugin]}
+                      locale={enGbLocale}
+                      initialView="timeGridWeek"
+                      firstDay={1}
+                      dayHeaderFormat={{ weekday: 'short', day: '2-digit', month: '2-digit', omitCommas: true }}
+                      slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+                      eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+                      headerToolbar={{
+                        left: 'prev,next today',
+                        center: 'title',
+                        right: 'dayGridMonth,timeGridWeek,timeGridDay',
+                      }}
+                      events={calendarEvents}
+                      slotMinTime="09:00:00"
+                      slotMaxTime="20:00:00"
+                      allDaySlot={false}
+                      height="auto"
+                      eventClick={(info) => {
+                        setSelectedBooking(info.event.extendedProps.booking);
+                      }}
+                      />
                   </CardContent>
                 </Card>
 
@@ -343,9 +349,9 @@ export default function AdminPage() {
                               <span className="text-xs px-2 py-0.5 rounded-full bg-white border text-stone-600">{tierInfo?.name ?? selectedBooking.tier}</span>
                             </div>
                             <p className="text-xs text-stone-500">
-  📞 {selectedBooking.profile?.phone ?? '—'}
-  {selectedBooking.profile?.age ? ` · Age ${selectedBooking.profile.age}` : ''}
-</p>
+                              📞 {selectedBooking.profile?.phone ?? '—'}
+                              {selectedBooking.profile?.age ? ` · Age ${selectedBooking.profile.age}` : ''}
+                            </p>
                             <p className="text-xs text-stone-500">🕒 {selectedBooking.slot ? fmt(selectedBooking.slot.slot_start) : 'TBD'}</p>
                             {selectedBooking.design_notes && <p className="text-xs text-stone-600 mt-2 max-w-md italic">&ldquo;{selectedBooking.design_notes}&rdquo;</p>}
                           </div>
@@ -361,10 +367,10 @@ export default function AdminPage() {
                               size="sm"
                               variant="outline"
                               className="rounded-full border-destructive/40 text-destructive hover:bg-destructive/5 bg-white"
-                              onClick={() => {
-                                cancelBooking(selectedBooking.id);
-                                setSelectedBooking(null);
-                              }}
+                             onClick={() => {
+                               cancelBooking(selectedBooking);
+                               setSelectedBooking(null);
+                             }}
                               disabled={busy}
                             >
                               Cancel
@@ -404,7 +410,7 @@ export default function AdminPage() {
                             ) : (
                               <span className="text-xs text-stone-400">No photo</span>
                             )}
-                            <Button size="sm" variant="outline" className="rounded-full border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => cancelBooking(b.id)} disabled={busy}>
+                            <Button size="sm" variant="outline" className="rounded-full border-destructive/40 text-destructive hover:bg-destructive/5" onClick={() => cancelBooking(b)} disabled={busy}>
                               Cancel
                             </Button>
                           </div>
