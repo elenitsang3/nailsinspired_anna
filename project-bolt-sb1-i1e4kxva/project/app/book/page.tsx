@@ -173,7 +173,7 @@ export default function BookPage() {
             <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5" />
             <div>
               <p className="text-sm font-medium text-green-800">Booking confirmed!</p>
-              <p className="text-xs text-green-700">We can&apos;t wait to create your set. See it below under upcoming appointments.</p>
+              <p className="text-xs text-green-700">We can&apos;t wait to create your set. You can view it under Your Appointments.</p>
             </div>
           </div>
         )}
