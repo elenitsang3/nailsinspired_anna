@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
-import { SERVICE_TIERS, type Profile, type AvailableSlot, type Booking } from '@/lib/types';
+import { SERVICE_TIERS, STUDIO_SCHEDULE, type Profile, type AvailableSlot, type Booking } from '@/lib/types';
 import { Check, Trash2, Plus, Loader2, ShieldCheck, Users, Clock, CalendarDays, ImageIcon, ExternalLink, List, X } from 'lucide-react';
 
 function fmt(s: string) {
@@ -33,6 +33,7 @@ export default function AdminPage() {
   const [bookings, setBookings] = useState<(Booking & { profile?: Profile; slot?: AvailableSlot })[]>([]);
 
   const [newStart, setNewStart] = useState('');
+  const [quickDate, setQuickDate] = useState('');
   const [newEnd, setNewEnd] = useState('');
   const [slotMsg, setSlotMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -87,6 +88,29 @@ export default function AdminPage() {
     setBusy(true);
     const { error } = await supabase.from('profiles').delete().eq('id', id);
     if (error) { setSlotMsg(error.message); setBusy(false); return; }
+    await loadAll();
+    setBusy(false);
+  };
+
+    const openFullDay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSlotMsg(null);
+    if (!quickDate) { setSlotMsg('Pick a date first.'); return; }
+    setBusy(true);
+
+    const [year, month, day] = quickDate.split('-').map(Number);
+    const morningStart = new Date(year, month - 1, day, STUDIO_SCHEDULE.openHour, STUDIO_SCHEDULE.openMinute, 0);
+    const morningEnd = new Date(year, month - 1, day, STUDIO_SCHEDULE.breakStartHour, STUDIO_SCHEDULE.breakStartMinute, 0);
+    const afternoonStart = new Date(year, month - 1, day, STUDIO_SCHEDULE.breakEndHour, STUDIO_SCHEDULE.breakEndMinute, 0);
+    const afternoonEnd = new Date(year, month - 1, day, STUDIO_SCHEDULE.closeHour, STUDIO_SCHEDULE.closeMinute, 0);
+
+    const { error } = await supabase.from('available_slots').insert([
+      { slot_start: morningStart.toISOString(), slot_end: morningEnd.toISOString(), is_booked: false },
+      { slot_start: afternoonStart.toISOString(), slot_end: afternoonEnd.toISOString(), is_booked: false },
+    ]);
+
+    if (error) { setSlotMsg(error.message); setBusy(false); return; }
+    setQuickDate('');
     await loadAll();
     setBusy(false);
   };
@@ -193,6 +217,26 @@ export default function AdminPage() {
           {/* Manage Hours */}
           <TabsContent value="hours">
             <h2 className="font-display text-xl mb-4">Availability Blocks</h2>
+            <Card className="rounded-2xl border-border/70 mb-4 bg-stone-50/70">
+              <CardContent className="p-5">
+                <form onSubmit={openFullDay} className="grid gap-4 sm:grid-cols-[1fr_auto] items-end">
+                  <div>
+                    <Label className="text-xs uppercase tracking-wider text-stone-500">
+                      Quick Open Full Day (10:00–13:30 &amp; 14:00–19:00)
+                    </Label>
+                    <Input
+                      type="date"
+                      value={quickDate}
+                      onChange={(e) => setQuickDate(e.target.value)}
+                      className="mt-1.5 rounded-xl bg-white"
+                    />
+                  </div>
+                  <Button type="submit" disabled={busy} className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90">
+                    <Plus className="w-4 h-4 mr-1" /> Open Full Day
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
             <Card className="rounded-2xl border-border/70 mb-6">
               <CardContent className="p-5">
                 <form onSubmit={addSlot} className="flex flex-wrap items-end gap-4">
