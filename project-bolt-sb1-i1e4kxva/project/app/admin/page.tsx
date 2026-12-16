@@ -6,6 +6,7 @@ import Link from 'next/link';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
+import enGbLocale from '@fullcalendar/core/locales/en-gb';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,9 @@ import { SERVICE_TIERS, STUDIO_SCHEDULE, type Profile, type AvailableSlot, type 
 import { Check, Trash2, Plus, Loader2, ShieldCheck, Users, Clock, CalendarDays, ImageIcon, ExternalLink, List, X } from 'lucide-react';
 
 function fmt(s: string) {
-  return new Date(s).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return new Date(s).toLocaleString('en-GB', {
+    weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+  });
 }
 
 export default function AdminPage() {
